@@ -2,7 +2,7 @@
 /** Exercise the real page entry point without preloading the currency class. */
 error_reporting(E_ALL);
 set_error_handler(function ($s, $m, $f, $l) { throw new ErrorException($m, 0, $s, $f, $l); });
-$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.1';
+$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.3';
 $temp = sys_get_temp_dir() . '/bdc-bootstrap-' . bin2hex(random_bytes(8));
 mkdir($temp . '/includes/classes', 0700, true);
 $start = getcwd();

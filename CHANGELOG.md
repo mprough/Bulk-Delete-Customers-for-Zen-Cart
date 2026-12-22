@@ -1,5 +1,9 @@
 # Change history
 
+## 1.0.3 - 2026-12-22
+
+Rebuilt the customer removal tool from version 1.0.1. The account selection, order protection and confirmation logic are unchanged.
+
 ## 1.0.1 - 2026-10-30
 
 - Fixed a fatal error when opening Bulk customer removal by explicitly loading Zen Cart's currencies class before creating the currencies object.

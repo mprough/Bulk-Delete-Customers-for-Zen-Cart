@@ -1,5 +1,9 @@
 # Change history
 
+## 1.0.4 - 2026-12-22
+
+Restore a missing Customers menu entry during admin startup. Allow Zen Cart 2.0 to process accounts without a usable address through its standard customer deletion routine.
+
 ## 1.0.3 - 2026-12-22
 
 Rebuilt the customer removal tool from version 1.0.1. The account selection, order protection and confirmation logic are unchanged.

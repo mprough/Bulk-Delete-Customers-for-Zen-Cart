@@ -9,6 +9,7 @@ define('IS_ADMIN_FLAG', true);
 define('FILENAME_CUSTOMERS', 'customers');
 $_SESSION = ['admin_id' => 1];
 require $zen . '/includes/database_tables.php';
+require $zen . '/includes/version.php';
 foreach (['Singleton', 'NotifierManager', 'ObserverManager'] as $trait) { require $zen . '/includes/classes/traits/' . $trait . '.php'; }
 require $zen . '/includes/classes/EventDto.php';
 require $zen . '/includes/classes/class.base.php';
@@ -44,10 +45,10 @@ require $zen . '/admin/includes/functions/admin_access.php';
 require $zen . '/includes/classes/PluginSupport/ScriptedInstallHelpers.php';
 require $zen . '/includes/classes/PluginSupport/ScriptedInstaller.php';
 require $zen . '/includes/classes/PluginSupport/PluginErrorContainer.php';
-$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.3';
+$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.4';
 require $root . '/Installer/ScriptedInstaller.php';
 $installer = new ScriptedInstaller($db, new Zencart\PluginSupport\PluginErrorContainer);
-function lifecycle($installer, $method, $args = []) { $m = new ReflectionMethod($installer, $method); $m->setAccessible(true); return $m->invokeArgs($installer, $args); }
+function lifecycle($installer, $method, $args = []) { $m = new ReflectionMethod($installer, $method); if (PHP_VERSION_ID < 80100) { $m->setAccessible(true); } return $m->invokeArgs($installer, $args); }
 check(lifecycle($installer, 'executeInstall'), 'Real install');
 check(zen_page_key_exists('bulkDeleteCustomers'), 'Menu created');
 $pdo->exec("INSERT INTO admin_pages_to_profiles (page_key, profile_id) VALUES ('bulkDeleteCustomers', 2)");
@@ -64,7 +65,7 @@ $zco_notifier = new base;
 for ($id = 1; $id <= 3; ++$id) {
     $pdo->exec("INSERT INTO customers (customers_id, customers_firstname, customers_lastname, customers_email_address, registration_ip) VALUES ($id, 'Test', 'Customer', 'test$id@example.test', '192.0.2.1')");
     $pdo->exec("INSERT INTO customers_info (customers_info_id, customers_info_date_account_created, customers_info_number_of_logons) VALUES ($id, '2026-10-30 23:59:59', 0)");
-    $pdo->exec("INSERT INTO address_book (customers_id) VALUES ($id)");
+    if ($id !== 3) { $pdo->exec("INSERT INTO address_book (customers_id) VALUES ($id)"); }
     $pdo->exec("INSERT INTO customers_basket (customers_id, products_id, customers_basket_quantity) VALUES ($id, '1', 1)");
     $pdo->exec("INSERT INTO reviews (reviews_id, products_id, customers_id, customers_name, reviews_rating) VALUES ($id, 1, $id, 'Test Customer', 5)");
     $pdo->exec("INSERT INTO reviews_description (reviews_id, languages_id, reviews_text) VALUES ($id, 1, 'Test review')");

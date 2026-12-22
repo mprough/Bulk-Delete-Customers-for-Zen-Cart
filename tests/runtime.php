@@ -6,7 +6,7 @@ define('IS_ADMIN_FLAG', true);
 define('FILENAME_CUSTOMERS', 'customers');
 define('FILENAME_BULK_DELETE_CUSTOMERS', 'bulk_delete_customers');
 foreach (['CUSTOMERS', 'CUSTOMERS_INFO', 'ORDERS', 'CONFIGURATION'] as $table) { define('TABLE_' . $table, 'test_' . strtolower($table)); }
-$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.3';
+$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.4';
 require $root . '/admin/includes/classes/BulkDeleteCustomers.php';
 function check($truth, $message) { if (!$truth) { throw new RuntimeException($message); } }
 function fails(callable $fn, string $message) { try { $fn(); } catch (InvalidArgumentException $e) { check($e->getMessage() === $message, 'Unexpected error'); return; } throw new RuntimeException('Expected rejection: ' . $message); }
@@ -83,3 +83,13 @@ check(strpos($columns[0]['parms'], 'stopPropagation') !== false, 'Checkbox does 
 $allowed = false;
 check((new zcObserverBulkDeleteCustomers)->events === [], 'Hide controls without page permission');
 echo "Runtime tests passed.\n";
+
+define('PLUGIN_BULK_DELETE_CUSTOMERS_VERSION', '1.0.4');
+$menuWrites = [];
+function zen_page_key_exists($key) { return isset($GLOBALS['menuWrites'][$key]); }
+function zen_register_admin_page($key, $label, $file, $params, $menu, ...$rest) {
+    $GLOBALS['menuWrites'][$key][] = $menu;
+}
+new zcObserverBulkDeleteCustomers();
+new zcObserverBulkDeleteCustomers();
+check($menuWrites === ['bulkDeleteCustomers' => ['customers']], 'Menu repair happens once and grants no profile access');

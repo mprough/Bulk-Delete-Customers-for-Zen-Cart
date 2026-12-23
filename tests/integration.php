@@ -45,7 +45,7 @@ require $zen . '/admin/includes/functions/admin_access.php';
 require $zen . '/includes/classes/PluginSupport/ScriptedInstallHelpers.php';
 require $zen . '/includes/classes/PluginSupport/ScriptedInstaller.php';
 require $zen . '/includes/classes/PluginSupport/PluginErrorContainer.php';
-$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.5';
+$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.6';
 require $root . '/Installer/ScriptedInstaller.php';
 $installer = new ScriptedInstaller($db, new Zencart\PluginSupport\PluginErrorContainer);
 function lifecycle($installer, $method, $args = []) { $m = new ReflectionMethod($installer, $method); if (PHP_VERSION_ID < 80100) { $m->setAccessible(true); } return $m->invokeArgs($installer, $args); }
@@ -73,6 +73,14 @@ for ($id = 1; $id <= 3; ++$id) {
 $pdo->exec("INSERT INTO orders (customers_id, currency, currency_value) VALUES (2, 'USD', 1)");
 $f = BulkDeleteCustomers::filters(['to' => '2026-10-30', 'ip' => '192.0.2', 'q' => '@example.test']);
 check($db->Execute('SELECT ' . BulkDeleteCustomers::columns() . ' FROM ' . BulkDeleteCustomers::source() . ' WHERE ' . BulkDeleteCustomers::where($f))->RecordCount() === 2, 'Real date/IP/email and order filters');
+$pdo->exec("UPDATE customers SET customers_firstname='Anne', customers_lastname='O''Brien', customers_email_address='anne+tag@example.test' WHERE customers_id=1");
+$pdo->exec("UPDATE customers SET customers_lastname='Müller & Co (100%_off)' WHERE customers_id=3");
+$pdo->exec("UPDATE customers SET customers_lastname='100XXoff' WHERE customers_id=2");
+foreach (["O'Brien" => 1, 'anne+tag' => 1, 'Müller' => 3, '& Co' => 3, '(100%' => 3, '100%_off' => 3] as $query => $expected) {
+    $search = BulkDeleteCustomers::filters(['q' => $query, 'orders' => 'any']);
+    $matches = $pdo->query('SELECT c.customers_id FROM ' . BulkDeleteCustomers::source() . ' WHERE ' . BulkDeleteCustomers::where($search));
+    check(array_map('intval', $matches->fetchAll(PDO::FETCH_COLUMN)) === [$expected], 'Database search: ' . $query);
+}
 $pending = BulkDeleteCustomers::stage(BulkDeleteCustomers::rows($db, [1, 2]), 1, false, false);
 check(BulkDeleteCustomers::execute($db, $zco_notifier, $pending) === ['deleted' => 1, 'skipped' => 1], 'Core deletion with order protection');
 check((int)$pdo->query('SELECT COUNT(*) FROM address_book WHERE customers_id=1')->fetchColumn() === 0, 'Address cleanup');

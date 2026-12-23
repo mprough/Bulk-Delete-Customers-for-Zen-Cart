@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const file = __dirname + '/../files/zc_plugins/BulkDeleteCustomers/v1.0.5/admin/includes/classes/observers/auto.bulk_delete_customers.php';
+const file = __dirname + '/../files/zc_plugins/BulkDeleteCustomers/v1.0.6/admin/includes/classes/observers/auto.bulk_delete_customers.php';
 const script = fs.readFileSync(file, 'utf8').match(/<script>([\s\S]+?)<\/script>/)[1];
 for (const size of [0, 1, 49, 50, 51, 75, 100, 200]) {
     const checkbox = () => ({

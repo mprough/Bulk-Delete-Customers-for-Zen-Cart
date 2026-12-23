@@ -3,7 +3,7 @@
 define('IS_ADMIN_FLAG', true);
 error_reporting(E_ALL);
 set_error_handler(function ($s, $m, $f, $l) { throw new ErrorException($m, 0, $s, $f, $l); });
-$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.5';
+$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.6';
 $temp = sys_get_temp_dir() . '/bdc-bootstrap-' . bin2hex(random_bytes(8));
 mkdir($temp . '/includes/classes', 0700, true);
 $start = getcwd();
@@ -23,14 +23,14 @@ foreach (['CUSTOMERS', 'CUSTOMERS_INFO', 'ORDERS'] as $t) { define('TABLE_' . $t
 $_SESSION = ['admin_id' => 1, 'securityToken' => 'fixture'];
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_POST = [];
-$_GET = ['q' => "O'Brien + Muller", 'ip' => '192.0'];
+$_GET = $request + ['q' => "O'Brien + Muller", 'ip' => '192.0'];
 function zen_is_superuser() { return true; }
 function zen_db_input($value) { return addslashes($value); }
 function zen_href_link($page, $params = '') { return 'index.php?cmd=' . $page . ($params ? '&amp;' . str_replace('&', '&amp;', $params) : ''); }
 function zen_draw_form($name, $action, $params = '', $method = 'post', $attrs = '') { return '<form name="' . $name . '" method="' . $method . '" action="' . zen_href_link($action, $params) . '" ' . $attrs . '>'; }
 $db = new class {
     public function Execute($sql) {
-        return strpos($sql, 'SELECT COUNT(*) AS total') === 0 ? (object)['fields' => ['total' => 56]] : [];
+        return strpos($sql, 'SELECT COUNT(*) AS total') === 0 ? (object)['fields' => ['total' => 106]] : [];
     }
 };
 FIXTURE
@@ -39,6 +39,8 @@ FIXTURE
     foreach (['admin_html_head.php', 'header.php', 'footer.php', 'application_bottom.php'] as $f) { file_put_contents($temp . '/includes/' . $f, '<?php'); }
     file_put_contents($temp . '/includes/header.php', '<?php $pages = []; $page = 777;');
     define('BDC_IP_COLUMN', 'Translated address');
+    $request = ['page' => 2, 'q' => "O'Brien + Müller & Co (100%)", 'ip' => '192.0', 'orders' => 'any',
+        'from' => '2026-01-01', 'to' => '2026-01-03', 'sort' => 'oldest', 'signal' => 'never'];
     chdir($temp);
     if (class_exists('currencies', false)) { throw new RuntimeException('Test must start with currency class unloaded'); }
     ob_start();
@@ -47,11 +49,22 @@ FIXTURE
     if (empty($GLOBALS['bdc_currency_loaded']) || strpos($html, BDC_NO_RESULTS) === false || strpos($html, '</html>') === false) {
         throw new RuntimeException('Admin page bootstrap failed');
     }
-    foreach (['Page 1 of 2', 'O%27Brien%20%2B%20Muller', 'ip=192.0', 'page=2'] as $expected) {
-        if (strpos($html, $expected) === false) { throw new RuntimeException('Missing ' . $expected); }
+    foreach (['Page 2 of 3', '<th>Translated address</th>', 'Review selected'] as $expected) {
+        if (!str_contains($html, $expected)) { throw new RuntimeException('Missing ' . $expected); }
     }
-    if (strpos($html, '&amp;amp;') !== false || strpos($html, '<title>') !== false || BDC_IP_COLUMN !== 'Translated address') {
-        throw new RuntimeException('Link encoding, document head or language regression');
+    foreach (['Previous' => 1, 'Next' => 3] as $label => $number) {
+        if (!preg_match('/href="([^"]+)">' . $label . '<\/a>/', $html, $match)) {
+            throw new RuntimeException('Missing ' . $label);
+        }
+        parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $params);
+        foreach (['page' => $number] + $request as $key => $value) {
+            if (($params[$key] ?? null) !== (string)$value) {
+                throw new RuntimeException("$label lost $key");
+            }
+        }
+    }
+    foreach (['&amp;amp;', '<title>', 'includes/stylesheet.css'] as $duplicate) {
+        if (str_contains($html, $duplicate)) { throw new RuntimeException('Unexpected ' . $duplicate); }
     }
     echo "Admin page bootstrap passed with currency class initially unloaded.\n";
 } finally {

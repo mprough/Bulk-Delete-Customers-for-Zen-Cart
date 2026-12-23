@@ -6,11 +6,18 @@ define('IS_ADMIN_FLAG', true);
 define('FILENAME_CUSTOMERS', 'customers');
 define('FILENAME_BULK_DELETE_CUSTOMERS', 'bulk_delete_customers');
 foreach (['CUSTOMERS', 'CUSTOMERS_INFO', 'ORDERS', 'CONFIGURATION'] as $table) { define('TABLE_' . $table, 'test_' . strtolower($table)); }
-$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.5';
+$root = dirname(__DIR__) . '/files/zc_plugins/BulkDeleteCustomers/v1.0.6';
 require $root . '/admin/includes/classes/BulkDeleteCustomers.php';
 function check($truth, $message) { if (!$truth) { throw new RuntimeException($message); } }
 function fails(callable $fn, string $message) { try { $fn(); } catch (InvalidArgumentException $e) { check($e->getMessage() === $message, 'Unexpected error'); return; } throw new RuntimeException('Expected rejection: ' . $message); }
 function zen_db_input($s) { return addslashes($s); }
+foreach (["O'Brien", 'bob+tag', 'Smith & Co', '100%_off', 'alert(1)', 'Müller'] as $term) {
+    $filters = BulkDeleteCustomers::filters(['q' => $term]);
+    check($filters['q'] === $term, 'Search term changed: ' . $term);
+    $literal = $term === '100%_off' ? '100!%!_off' : $term;
+    $needle = "LIKE '%" . addslashes($literal) . "%' ESCAPE '!'";
+    check(substr_count(BulkDeleteCustomers::where($filters), $needle) === 2, 'Name and email search: ' . $term);
+}
 function row(int $id, int $orders = 0): array { return ['customers_id' => $id, 'customers_firstname' => 'Test', 'customers_lastname' => 'Customer', 'customers_email_address' => "test$id@example.test", 'order_count' => $orders]; }
 check(BulkDeleteCustomers::ids(['2', '2', 3]) === [2, 3], 'Deduplicate selected IDs');
 foreach ([[], '1', [0], [-1], ['1 OR 1=1'], [['1']], ['2147483648'], range(1, 51)] as $invalid) { fails(fn() => BulkDeleteCustomers::ids($invalid), 'BDC_ERROR_SELECTION'); }
@@ -67,10 +74,29 @@ function check_page($page, $params) { global $allowed; return $allowed; }
 function zen_output_string_protected($s) { return htmlspecialchars($s, ENT_QUOTES); }
 function zen_href_link($page) { return 'index.php?cmd=' . $page; }
 function zen_draw_form($name, $action, $params = '', $method = 'post', $attrs = '') { return '<form method="post" action="' . zen_href_link($action) . '" ' . $attrs . '><input type="hidden" name="securityToken" value="test">'; }
-foreach (require $root . '/admin/includes/languages/english/extra_definitions/lang.bulk_delete_customers_menu.php' as $k => $v) { define($k, $v); }
+// Zen Cart initializes the request rules and menu before loading translations.
+class AdminRequestSanitizer {
+    public static array $rules = [];
+    public static function getInstance(): self { return new self(); }
+    public function addComplexSanitization(array $rules): void { self::$rules = $rules; }
+}
+$_GET['q'] = "O'Brien";
+require $root . '/admin/includes/extra_datafiles/bulk_delete_customers.php';
+$rule = AdminRequestSanitizer::$rules['q'];
+check($rule['pages'] === [FILENAME_BULK_DELETE_CUSTOMERS] && $rule['method'] === 'get'
+    && $rule['sanitizerType'] === 'WORDS_AND_SYMBOLS_REGEX', 'Search input rule scoped to the removal page');
+unset($_GET['q']);
+(function () use ($root) {
+    require $root . '/admin/includes/functions/extra_functions/bulk_delete_customers_menu.php';
+})();
+check(!defined('BOX_CUSTOMERS_BULK_DELETE_CUSTOMERS'), 'Allow store translations before fallback');
+// Simulate a partial translation before the observer fills the remaining labels.
+define('BOX_CUSTOMERS_BULK_DELETE_CUSTOMERS', 'Kunden entfernen');
 require $root . '/admin/includes/classes/observers/auto.bulk_delete_customers.php';
 $_SESSION = ['admin_id' => 7];
 $observer = new zcObserverBulkDeleteCustomers;
+check(BOX_CUSTOMERS_BULK_DELETE_CUSTOMERS === 'Kunden entfernen', 'Keep translated menu');
+check(BDC_LIST_REVIEW === 'Review selected', 'Fill missing Customers labels');
 check(count($observer->events) === 2, 'Attach native listing hooks');
 $columns = [['content' => 'another plugin']];
 $observer->update($observer, 'NOTIFY_ADMIN_CUSTOMERS_LISTING_HEADER', [], $columns);
@@ -84,7 +110,7 @@ $allowed = false;
 check((new zcObserverBulkDeleteCustomers)->events === [], 'Hide controls without page permission');
 echo "Runtime tests passed.\n";
 
-define('PLUGIN_BULK_DELETE_CUSTOMERS_VERSION', '1.0.5');
+define('PLUGIN_BULK_DELETE_CUSTOMERS_VERSION', '1.0.6');
 $menuWrites = [];
 function zen_page_key_exists($key) { return isset($GLOBALS['menuWrites'][$key]); }
 function zen_register_admin_page($key, $label, $file, $params, $menu, ...$rest) {

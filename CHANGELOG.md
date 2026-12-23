@@ -1,5 +1,11 @@
 # Change history
 
+## 1.0.6 - 2026-12-23
+
+- Supported releases are Zen Cart 2.0.x, 2.1.x and 2.2.x. The omission of Zen Cart 1.5.8, 2.3.0 and 3.0.0 from v1.0.5 onward is intentional. Stores running v1.0.2 on those versions should not install this update.
+- Add automated regression tests for customer searches, page navigation, language fallback, translated menu labels, registration IP, page markup and direct access alongside the existing selection tests.
+- Credit the original v1.0.2 contribution below. Customer removal behavior is unchanged.
+
 ## 1.0.5 - 2026-12-23
 
 - Use translated menu labels and supply missing English strings on both customer pages.
@@ -17,6 +23,8 @@ Restore a missing Customers menu entry during admin startup. Allow Zen Cart 2.0 
 Rebuilt the customer removal tool from version 1.0.1. The account selection, order protection and confirmation logic are unchanged.
 
 ## 1.0.2
+
+Contributed by [dbltoe in pull request #1](https://github.com/mprough/Bulk-Delete-Customers-for-Zen-Cart/pull/1).
 
 Addressed language fallback, searches, pagination, large-page selection, the IP heading, duplicate head elements and direct page access. Version 1.0.3 restarted from 1.0.1.
 
